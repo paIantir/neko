@@ -11,13 +11,27 @@
 struct termios orig_termios;
 
 void die(const char *s) {
+    write(STDOUT_FILENO, "\x1b[2J", 4);
+    write(STDOUT_FILENO, "\x1b[H", 3);
     perror(s);
     exit(1);
 }
 
+
+void editorDrawLines() {
+    int y;
+    for (y = 0; y < 24; y++) {
+        write(STDOUT_FILENO, "~(=^..^)\r\n", 10);
+    }
+}
+
 void editorRefreshScreen() {
     write(STDOUT_FILENO, "\x1b[2J", 4); // Clear 
-    write(STDOUT_FILENO, "\x1b[H", 3); // Mouse cursor to 1,1
+    write(STDOUT_FILENO, "\x1b[H", 3); // Text cursor to 1,1
+
+    editorDrawLines();
+    
+    write(STDOUT_FILENO, "\x1b[H", 3);
 }
 
 void disableRawMode() {
@@ -53,6 +67,8 @@ char editorProcessKeypress() {
     char c = editorReadKey();
     switch (c) {
         case CTRL_KEY('q'):
+        write(STDOUT_FILENO, "\x1b[2J", 4); 
+        write(STDOUT_FILENO, "\x1b[H", 3); 
         exit(0);
         break;
     }
