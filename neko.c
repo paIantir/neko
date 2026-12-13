@@ -39,6 +39,7 @@ typedef struct erow {
 } erow;
 
 struct editorConfig {
+    int coloff;
     int rowoff;
     int cx, cy;
     int screenrows;
@@ -237,6 +238,13 @@ void editorScroll() {
     if (E.cy >= E.rowoff + E.screenrows) {
         E.rowoff = E.cy - E.screenrows + 1;
     }
+
+    if (E.cx < E.coloff) {
+        E.coloff = E.cx;
+    }
+    if (E.cx >= E.coloff + E.screencols) {
+        E.coloff = E.cx - E.screencols + 1;
+    }
 }
 
 void editorDrawLines(struct abuf *ab) {
@@ -261,9 +269,10 @@ void editorDrawLines(struct abuf *ab) {
                 abAppend(ab, "=.=", len);
             }
         } else {
-            int len = E.row[filerow].size;
+            int len = E.row[filerow].size - E.coloff;
+            if (len < 0) len = 0;
             if (E.screencols < len) len = E.screencols;
-            abAppend(ab,E.row[filerow].chars,len);
+            abAppend(ab, &E.row[filerow].chars[E.coloff],len);
         }
 
         abAppend(ab, "\x1b[K", 3);
@@ -285,7 +294,7 @@ void editorRefreshScreen() {
     editorDrawLines(&ab);
 
     char buf[32];
-    snprintf(buf, sizeof(buf), "\x1b[%d;%dH", (E.cy - E.rowoff)+ 1, E.cx + 1);
+    snprintf(buf, sizeof(buf), "\x1b[%d;%dH", (E.cy - E.rowoff)+ 1, (E.cx - E.coloff)+ 1);
     abAppend(&ab, buf, strlen(buf));
 
     abAppend(&ab, "\x1b[?25h", 6);
@@ -305,9 +314,7 @@ void editorMoveCursor(int key) {
             break;
         
         case ARROW_RIGHT:
-            if (E.cx != E.screencols - 1) {
                 E.cx++;
-            }
             break;
         
         case ARROW_UP:
@@ -364,6 +371,7 @@ void editorProcessKeypress() {
 // init
 
 void initEditor() {
+    E.coloff = 0;
     E.rowoff = 0;
     E.cx = 0;
     E.cy = 0;
